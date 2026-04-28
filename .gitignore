@@ -1,0 +1,29 @@
+# Build directory
+build/
+
+# Virtual environment
+venv/
+env/
+*.pyc
+__pycache__/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated files
+*.o
+*.a
+*.so
+*.dylib
+
+# Large simulation data files (>100MB)
+simulation_data/simulation_data.json
+simulation_data/simulation_data.csv

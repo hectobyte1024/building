@@ -1,0 +1,13 @@
+=== BUILDING SIMULATION DETAILED REPORT ===
+Generated: 2026-04-26 22:01:01
+
+SUMMARY STATISTICS
+------------------
+Average Occupants: 3.00
+Average Temperature: 20.00°C
+Average Energy Consumption: 2551.71W
+Average Battery Level: 80.00%
+Duration: 397375.00s
+
+EVENT LOG
+---------

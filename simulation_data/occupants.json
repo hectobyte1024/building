@@ -1,0 +1,46 @@
+{
+  "timestamp": 397375,
+  "occupants": [
+    {
+      "id": 0,
+      "name": "Alice Johnson",
+      "type": 0,
+      "floor": 4,
+      "room": 4,
+      "position": {
+        "x": 53,
+        "y": 5
+      },
+      "temperature_preference": 22,
+      "status": "moving"
+    }
+,
+    {
+      "id": 1,
+      "name": "Bob Smith",
+      "type": 2,
+      "floor": 0,
+      "room": 6,
+      "position": {
+        "x": 77,
+        "y": 7
+      },
+      "temperature_preference": 21.5,
+      "status": "moving"
+    }
+,
+    {
+      "id": 2,
+      "name": "Carol Davis",
+      "type": 1,
+      "floor": 1,
+      "room": 0,
+      "position": {
+        "x": 5,
+        "y": 9
+      },
+      "temperature_preference": 23,
+      "status": "moving"
+    }
+  ]
+}

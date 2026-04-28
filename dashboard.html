@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Building Simulation Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding-top: 20px;
+            padding-bottom: 40px;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .status-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid #00d4ff;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .status-item.critical {
+            border-left-color: #ff1744;
+        }
+        
+        .status-item.warning {
+            border-left-color: #ffa726;
+        }
+        
+        .status-item.success {
+            border-left-color: #66bb6a;
+        }
+        
+        .status-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .status-value {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #00d4ff;
+        }
+        
+        .status-item.critical .status-value {
+            color: #ff1744;
+        }
+        
+        .status-item.warning .status-value {
+            color: #ffa726;
+        }
+        
+        .status-item.success .status-value {
+            color: #66bb6a;
+        }
+        
+        .status-unit {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        .heatmap-container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .heatmap-container img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .heatmap-label {
+            font-size: 1rem;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            opacity: 0.7;
+        }
+        
+        .alert-item {
+            background: rgba(255, 23, 68, 0.2);
+            border-left: 4px solid #ff1744;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .event-log {
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .event-item {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+        
+        .event-item:last-child {
+            border-bottom: none;
+        }
+        
+        .metric-bar {
+            background: rgba(255, 255, 255, 0.1);
+            height: 30px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        
+        .metric-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #00a8ff);
+            display: flex;
+            align-items: center;
+            padding-left: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .refresh-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #66bb6a;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .time-display {
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .status-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+        
+        /* Floor Visualization Styles */
+        .floor-controls {
+            margin-bottom: 20px;
+        }
+        
+        .floor-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        
+        .floor-btn {
+            padding: 10px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .floor-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #00d4ff;
+        }
+        
+        .floor-btn.active {
+            background: #00d4ff;
+            color: #000;
+            border-color: #00d4ff;
+        }
+        
+        .floor-visualization {
+            position: relative;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        #floorSvg {
+            cursor: pointer;
+        }
+        
+        .room-svg {
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        
+        .room-svg:hover {
+            opacity: 0.8;
+        }
+        
+        .room-svg.selected {
+            filter: brightness(1.3);
+        }
+        
+        .room-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+        
+        .occupant-dot {
+            fill: #ffd700;
+            r: 3;
+            filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.8));
+        }
+        
+        .floor-info {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .occupant-dot {
+            fill: #ffd700;
+            r: 3;
+            filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.8));
+        }
+        
+        .occupant-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+        
+        .occupant-circle {
+            font-size: 1.3rem;
+        }
+        
+        .occupant-info {
+            flex: 1;
+        }
+        
+        .occupant-info strong {
+            display: block;
+            font-size: 1rem;
+        }
+        
+        .occupant-info small {
+            display: block;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+        
+        .occupant-status {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+        }
+        
+        .occupant-status.moving {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+        }
+        
+        .floor-stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .floor-stat span {
+            display: block;
+            font-size: 0.85rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+        
+        .floor-stat strong {
+            display: block;
+            font-size: 1.3rem;
+            color: #00d4ff;
+        }
+        
+        .room-details {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .room-detail-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .room-detail-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .room-detail-label {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .room-detail-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #00d4ff;
+        }
+        
+        .room-status-bar {
+            background: rgba(255, 255, 255, 0.1);
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .room-status-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #00a8ff);
+            border-radius: 4px;
+        }
+        
+        .room-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .room-info-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #00d4ff;
+        }
+        
+        .room-info-label {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+        
+        .room-info-value {
+            font-weight: 600;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🏢 Building Simulation Dashboard</h1>
+            <p>Real-time monitoring and visualization</p>
+            <p class="time-display">Last update: <span id="lastUpdate">--:--:--</span> <span class="refresh-indicator"></span></p>
+        </div>
+        
+        <!-- Status Cards -->
+        <div class="status-grid">
+            <div class="status-item">
+                <div class="status-label">Current Time</div>
+                <div class="status-value" id="statusTime">0</div>
+                <div class="status-unit">seconds</div>
+            </div>
+            
+            <div class="status-item">
+                <div class="status-label">Occupants</div>
+                <div class="status-value" id="statusOccupants">0</div>
+                <div class="status-unit">people</div>
+            </div>
+            
+            <div class="status-item">
+                <div class="status-label">Temperature</div>
+                <div class="status-value" id="statusTemp">0°C</div>
+                <div class="status-unit">average</div>
+            </div>
+            
+            <div class="status-item">
+                <div class="status-label">Energy Usage</div>
+                <div class="status-value" id="statusEnergy">0W</div>
+                <div class="status-unit">current</div>
+            </div>
+            
+            <div class="status-item">
+                <div class="status-label">Battery</div>
+                <div class="status-value" id="statusBattery">0%</div>
+                <div class="status-unit">charge</div>
+            </div>
+            
+            <div class="status-item" id="securityCard">
+                <div class="status-label">Security Level</div>
+                <div class="status-value" id="statusSecurity">0</div>
+                <div class="status-unit">0=Low, 3=Critical</div>
+            </div>
+        </div>
+        
+        <!-- Charts -->
+        <h2 class="section-title">📊 Metrics Over Time</h2>
+        
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Temperature History</h5>
+                    <div class="chart-container">
+                        <canvas id="tempChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Occupancy History</h5>
+                    <div class="chart-container">
+                        <canvas id="occupancyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Energy Consumption</h5>
+                    <div class="chart-container">
+                        <canvas id="energyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Battery Level</h5>
+                    <div class="chart-container">
+                        <canvas id="batteryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Building Visualization -->
+        <h2 class="section-title">🏢 Building Floors</h2>
+        
+        <div class="status-card">
+            <div class="floor-controls">
+                <h5>Select Floor</h5>
+                <div class="floor-buttons" id="floorButtons">
+                    <!-- Generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-card">
+            <h5>Floor <span id="currentFloorName">0</span> - Layout</h5>
+            <div class="floor-visualization">
+                <svg id="floorSvg" width="100%" height="400" style="background: #0a1428; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);"></svg>
+            </div>
+            <div class="floor-info">
+                <div class="floor-stat">
+                    <span>Occupants:</span>
+                    <strong id="floorOccupants">0</strong>
+                </div>
+                <div class="floor-stat">
+                    <span>Avg Temperature:</span>
+                    <strong id="floorTemp">0°C</strong>
+                </div>
+                <div class="floor-stat">
+                    <span>Total Energy:</span>
+                    <strong id="floorEnergy">0W</strong>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-card">
+            <h5>Room Details</h5>
+            <div id="roomDetails" class="room-details">
+                <p style="text-align: center; color: #888;">Click on a room to see details</p>
+            </div>
+        </div>
+        
+        <!-- Heatmaps -->
+        <h2 class="section-title">🔥 Heat Maps</h2>
+        
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="status-card heatmap-container">
+                    <img id="tempHeatmap" src="/api/heatmap/temperature" alt="Temperature Heatmap" style="max-height: 300px;">
+                    <div class="heatmap-label">Temperature Heatmap</div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="status-card heatmap-container">
+                    <img id="occupancyHeatmap" src="/api/heatmap/occupancy" alt="Occupancy Heatmap" style="max-height: 300px;">
+                    <div class="heatmap-label">Occupancy Heatmap</div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="status-card heatmap-container">
+                    <img id="energyHeatmap" src="/api/heatmap/energy" alt="Energy Heatmap" style="max-height: 300px;">
+                    <div class="heatmap-label">Energy Heatmap</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Summary Stats -->
+        <h2 class="section-title">📈 Summary Statistics</h2>
+        
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Occupancy Stats</h5>
+                    <div style="margin-top: 15px;">
+                        <div>Current: <strong id="statsOccCurrent">0</strong></div>
+                        <div>Average: <strong id="statsOccAvg">0</strong></div>
+                        <div>Peak: <strong id="statsOccMax">0</strong></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Temperature Stats</h5>
+                    <div style="margin-top: 15px;">
+                        <div>Current: <strong id="statsTempCurrent">0°C</strong></div>
+                        <div>Average: <strong id="statsTempAvg">0°C</strong></div>
+                        <div>Range: <strong id="statsTempRange">0-0°C</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Energy Stats</h5>
+                    <div style="margin-top: 15px;">
+                        <div>Current: <strong id="statsEnergyCurrent">0W</strong></div>
+                        <div>Average: <strong id="statsEnergyAvg">0W</strong></div>
+                        <div>Peak: <strong id="statsEnergyMax">0W</strong></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="status-card">
+                    <h5>Battery Stats</h5>
+                    <div style="margin-top: 15px;">
+                        <div>Current: <strong id="statsBattCurrent">0%</strong></div>
+                        <div>Lowest: <strong id="statsBattMin">0%</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Events Log -->
+        <h2 class="section-title">📝 Event Log</h2>
+        
+        <div class="status-card">
+            <div class="event-log" id="eventLog">
+                <div class="event-item">Waiting for events...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Current selected floor and room
+        let currentFloor = 0;
+        let selectedRoom = null;
+        let buildingData = null;
+        
+        // Color mapping for temperature
+        function getTemperatureColor(temp) {
+            // Blue (cold) -> Green (normal) -> Red (hot)
+            if (temp < 18) return '#0066ff';  // Cold blue
+            if (temp < 20) return '#00ff00';  // Green
+            if (temp < 22) return '#ffff00';  // Yellow
+            if (temp < 24) return '#ff9900';  // Orange
+            return '#ff0000';                  // Red (hot)
+        }
+        
+        // Get occupancy color
+        function getOccupancyColor(occupancy, capacity) {
+            const ratio = occupancy / capacity;
+            if (ratio === 0) return '#1a1a2e';  // Empty
+            if (ratio < 0.3) return '#004d00';  // Low
+            if (ratio < 0.6) return '#ffff00';  // Medium
+            if (ratio < 0.9) return '#ff9900';  // High
+            return '#ff0000';                    // Full
+        }
+        
+        // Fetch building structure
+        async function loadBuildingData() {
+            try {
+                const response = await fetch('/api/building');
+                buildingData = await response.json();
+                
+                // Create floor buttons
+                const floorButtons = document.getElementById('floorButtons');
+                floorButtons.innerHTML = '';
+                
+                for (let i = 0; i < buildingData.floors; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'floor-btn' + (i === 0 ? ' active' : '');
+                    btn.textContent = `Floor ${i}`;
+                    btn.onclick = () => selectFloor(i);
+                    floorButtons.appendChild(btn);
+                }
+            } catch (e) {
+                console.error('Error loading building data:', e);
+            }
+        }
+        
+        // Select a floor
+        async function selectFloor(floorNum) {
+            currentFloor = floorNum;
+            selectedRoom = null;
+            
+            // Update active button
+            document.querySelectorAll('.floor-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === floorNum);
+            });
+            
+            // Fetch and render floor
+            await renderFloor(floorNum);
+        }
+        
+        // Render floor visualization
+        async function renderFloor(floorNum) {
+            try {
+                const response = await fetch(`/api/floor/${floorNum}`);
+                const floorData = await response.json();
+                
+                document.getElementById('currentFloorName').textContent = floorNum;
+                document.getElementById('floorOccupants').textContent = floorData.occupants_on_floor;
+                document.getElementById('floorTemp').textContent = floorData.avg_temperature.toFixed(1) + '°C';
+                
+                const svg = document.getElementById('floorSvg');
+                svg.innerHTML = '';
+                
+                // SVG dimensions
+                const svgWidth = svg.parentElement.clientWidth;
+                const svgHeight = 400;
+                const padding = 20;
+                const roomWidth = (svgWidth - padding * 2) / 8 - 5;
+                const roomHeight = 60;
+                
+                // Draw background
+                const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                bg.setAttribute('width', svgWidth);
+                bg.setAttribute('height', svgHeight);
+                bg.setAttribute('fill', '#0a1428');
+                svg.appendChild(bg);
+                
+                // Draw rooms
+                floorData.rooms.forEach((room, idx) => {
+                    const x = padding + idx * (roomWidth + 5);
+                    const y = padding + 40;
+                    
+                    // Temperature-based coloring
+                    const color = getTemperatureColor(room.status.temperature);
+                    
+                    // Room rectangle
+                    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    rect.setAttribute('x', x);
+                    rect.setAttribute('y', y);
+                    rect.setAttribute('width', roomWidth);
+                    rect.setAttribute('height', roomHeight);
+                    rect.setAttribute('fill', color);
+                    rect.setAttribute('stroke', 'rgba(255,255,255,0.3)');
+                    rect.setAttribute('stroke-width', '2');
+                    rect.setAttribute('class', 'room-svg');
+                    rect.setAttribute('data-room-id', room.id);
+                    rect.style.opacity = '0.7';
+                    
+                    rect.onclick = () => selectRoom(room);
+                    svg.appendChild(rect);
+                    
+                    // Room name
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', x + roomWidth / 2);
+                    text.setAttribute('y', y + roomHeight / 2 + 5);
+                    text.setAttribute('class', 'room-label');
+                    text.setAttribute('fill', '#fff');
+                    text.textContent = `${room.name}`;
+                    svg.appendChild(text);
+                    
+                    // Occupancy indicator with occupant names
+                    if (room.status.occupancy > 0 && room.occupants && room.occupants.length > 0) {
+                        room.occupants.forEach((occ, idx) => {
+                            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            dot.setAttribute('cx', x + 10 + (idx * 8));
+                            dot.setAttribute('cy', y + roomHeight - 8);
+                            dot.setAttribute('r', '3.5');
+                            dot.setAttribute('fill', '#ffd700');
+                            dot.setAttribute('stroke', '#fff');
+                            dot.setAttribute('stroke-width', '0.5');
+                            dot.setAttribute('filter', 'drop-shadow(0 0 3px rgba(255, 215, 0, 0.8))');
+                            dot.setAttribute('title', occ.name + ' (' + occ.status + ')');
+                            svg.appendChild(dot);
+                        });
+                    }
+                    
+                    // Temperature label
+                    const tempText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    tempText.setAttribute('x', x + roomWidth / 2);
+                    tempText.setAttribute('y', y + roomHeight + 20);
+                    tempText.setAttribute('class', 'room-label');
+                    tempText.setAttribute('fill', '#aaa');
+                    tempText.setAttribute('font-size', '10');
+                    tempText.textContent = `${room.status.temperature.toFixed(1)}°C`;
+                    svg.appendChild(tempText);
+                });
+                
+                // Floor label
+                const floorLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                floorLabel.setAttribute('x', padding);
+                floorLabel.setAttribute('y', 30);
+                floorLabel.setAttribute('fill', '#00d4ff');
+                floorLabel.setAttribute('font-size', '16');
+                floorLabel.setAttribute('font-weight', 'bold');
+                floorLabel.textContent = `Floor ${floorNum} Layout`;
+                svg.appendChild(floorLabel);
+                
+            } catch (e) {
+                console.error('Error rendering floor:', e);
+            }
+        }
+        
+        // Select a room to view details
+        function selectRoom(room) {
+            selectedRoom = room;
+            
+            const detailsDiv = document.getElementById('roomDetails');
+            const energyPercent = (room.status.energy_consumption / 500) * 100;
+            
+            // Show occupants list
+            let occupantsHtml = '';
+            if (room.occupants && room.occupants.length > 0) {
+                occupantsHtml = `
+                    <div class="room-detail-item">
+                        <div class="room-detail-label">Occupants in Room</div>
+                        <div style="margin-top: 10px;">
+                            ${room.occupants.map(occ => `
+                                <div class="occupant-badge">
+                                    <span class="occupant-circle">👤</span>
+                                    <span class="occupant-info">
+                                        <strong>${occ.name}</strong>
+                                        <small>${occ.type}</small>
+                                    </span>
+                                    <span class="occupant-status ${occ.status}">${occ.status}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                occupantsHtml = `
+                    <div class="room-detail-item">
+                        <div class="room-detail-label">Occupants</div>
+                        <div style="color: #888; margin-top: 5px;">No one in this room</div>
+                    </div>
+                `;
+            }
+            
+            detailsDiv.innerHTML = `
+                <h5 style="margin-bottom: 20px; color: #00d4ff;">${room.name}</h5>
+                
+                <div class="room-detail-item">
+                    <div class="room-detail-label">Room Type</div>
+                    <div class="room-detail-value">${room.type}</div>
+                </div>
+                
+                ${occupantsHtml}
+                
+                <div class="room-detail-item">
+                    <div class="room-detail-label">Temperature</div>
+                    <div class="room-detail-value">${room.status.temperature.toFixed(2)}°C</div>
+                    <div class="room-status-bar">
+                        <div class="room-status-fill" style="width: ${(room.status.temperature / 30) * 100}%"></div>
+                    </div>
+                </div>
+                
+                <div class="room-detail-item">
+                    <div class="room-detail-label">Capacity</div>
+                    <div class="room-detail-value">${room.status.occupancy}/${room.status.capacity} people</div>
+                    <div class="room-status-bar">
+                        <div class="room-status-fill" style="width: ${(room.status.occupancy / room.status.capacity) * 100}%"></div>
+                    </div>
+                </div>
+                
+                <div class="room-grid">
+                    <div class="room-info-box">
+                        <div class="room-info-label">Lights</div>
+                        <div class="room-info-value">${room.status.lights ? '✓ ON' : '✗ OFF'}</div>
+                    </div>
+                    <div class="room-info-box">
+                        <div class="room-info-label">HVAC</div>
+                        <div class="room-info-value">${room.status.hvac ? '✓ ON' : '✗ OFF'}</div>
+                    </div>
+                    <div class="room-info-box">
+                        <div class="room-info-label">Security Camera</div>
+                        <div class="room-info-value">${room.status.security_camera ? '✓ ACTIVE' : '✗ INACTIVE'}</div>
+                    </div>
+                    <div class="room-info-box">
+                        <div class="room-info-label">Energy Use</div>
+                        <div class="room-info-value">${room.status.energy_consumption}W</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Update floor total energy
+        async function updateFloorEnergy() {
+            try {
+                const response = await fetch(`/api/floor/${currentFloor}`);
+                const floorData = await response.json();
+                
+                const totalEnergy = floorData.rooms.reduce((sum, room) => 
+                    sum + room.status.energy_consumption, 0);
+                
+                document.getElementById('floorEnergy').textContent = totalEnergy + 'W';
+            } catch (e) {
+                console.error('Error updating floor energy:', e);
+            }
+        }
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: {
+                            color: '#fff',
+                            font: { size: 12 }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                        ticks: { color: '#fff' }
+                    },
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                        ticks: { color: '#fff' }
+                    }
+                }
+            };
+            
+            // Temperature Chart
+            tempChart = new Chart(document.getElementById('tempChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Temperature (°C)',
+                        data: [],
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+            
+            // Occupancy Chart
+            occupancyChart = new Chart(document.getElementById('occupancyChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Occupants',
+                        data: [],
+                        borderColor: '#4ecdc4',
+                        backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+            
+            // Energy Chart
+            energyChart = new Chart(document.getElementById('energyChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Energy (W)',
+                        data: [],
+                        borderColor: '#ffa726',
+                        backgroundColor: 'rgba(255, 167, 38, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+            
+            // Battery Chart
+            batteryChart = new Chart(document.getElementById('batteryChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Battery %',
+                        data: [],
+                        borderColor: '#66bb6a',
+                        backgroundColor: 'rgba(102, 187, 106, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+        
+        // Update status cards
+        async function updateStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                document.getElementById('statusTime').textContent = data.timestamp.toFixed(1);
+                document.getElementById('statusOccupants').textContent = data.occupants;
+                document.getElementById('statusTemp').textContent = data.avg_temperature + '°C';
+                document.getElementById('statusEnergy').textContent = Math.round(data.energy_consumption_w) + 'W';
+                document.getElementById('statusBattery').textContent = data.battery_percentage.toFixed(1) + '%';
+                document.getElementById('statusSecurity').textContent = data.security_level;
+                
+                // Update security card color
+                const secCard = document.getElementById('securityCard');
+                secCard.classList.remove('critical', 'warning', 'success');
+                if (data.security_level >= 2) secCard.classList.add('critical');
+                else if (data.security_level >= 1) secCard.classList.add('warning');
+                else secCard.classList.add('success');
+                
+                updateLastUpdateTime();
+            } catch (e) {
+                console.error('Error fetching status:', e);
+            }
+        }
+        
+        // Update charts
+        async function updateCharts() {
+            try {
+                const response = await fetch('/api/history');
+                const data = await response.json();
+                
+                // Limit to last 100 points for performance
+                const limit = 100;
+                const timestamps = data.timestamps.slice(-limit);
+                const temps = data.temperatures.slice(-limit);
+                const occupants = data.occupants.slice(-limit);
+                const energy = data.energy.slice(-limit);
+                const battery = data.battery.slice(-limit);
+                
+                // Update charts
+                tempChart.data.labels = timestamps;
+                tempChart.data.datasets[0].data = temps;
+                tempChart.update('none');
+                
+                occupancyChart.data.labels = timestamps;
+                occupancyChart.data.datasets[0].data = occupants;
+                occupancyChart.update('none');
+                
+                energyChart.data.labels = timestamps;
+                energyChart.data.datasets[0].data = energy;
+                energyChart.update('none');
+                
+                batteryChart.data.labels = timestamps;
+                batteryChart.data.datasets[0].data = battery;
+                batteryChart.update('none');
+            } catch (e) {
+                console.error('Error fetching history:', e);
+            }
+        }
+        
+        // Update statistics
+        async function updateStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                // Occupancy
+                document.getElementById('statsOccCurrent').textContent = data.occupants.current;
+                document.getElementById('statsOccAvg').textContent = data.occupants.avg.toFixed(1);
+                document.getElementById('statsOccMax').textContent = data.occupants.max;
+                
+                // Temperature
+                document.getElementById('statsTempCurrent').textContent = data.temperature.current.toFixed(2) + '°C';
+                document.getElementById('statsTempAvg').textContent = data.temperature.avg.toFixed(2) + '°C';
+                document.getElementById('statsTempRange').textContent = data.temperature.min.toFixed(2) + '°C - ' + data.temperature.max.toFixed(2) + '°C';
+                
+                // Energy
+                document.getElementById('statsEnergyCurrent').textContent = Math.round(data.energy.current) + 'W';
+                document.getElementById('statsEnergyAvg').textContent = Math.round(data.energy.avg) + 'W';
+                document.getElementById('statsEnergyMax').textContent = Math.round(data.energy.max) + 'W';
+                
+                // Battery
+                document.getElementById('statsBattCurrent').textContent = data.battery.current.toFixed(1) + '%';
+                document.getElementById('statsBattMin').textContent = data.battery.min.toFixed(1) + '%';
+            } catch (e) {
+                console.error('Error fetching stats:', e);
+            }
+        }
+        
+        // Update event log
+        async function updateEvents() {
+            try {
+                const response = await fetch('/api/events');
+                const data = await response.json();
+                const eventLog = document.getElementById('eventLog');
+                
+                if (data.events.length === 0) {
+                    eventLog.innerHTML = '<div class="event-item">No events yet...</div>';
+                    return;
+                }
+                
+                eventLog.innerHTML = data.events.map(event => 
+                    `<div class="event-item">${event}</div>`
+                ).reverse().join('');
+            } catch (e) {
+                console.error('Error fetching events:', e);
+            }
+        }
+        
+        // Update last update time
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleTimeString();
+        }
+        
+        // Refresh heatmaps
+        function refreshHeatmaps() {
+            document.getElementById('tempHeatmap').src = '/api/heatmap/temperature?' + Date.now();
+            document.getElementById('occupancyHeatmap').src = '/api/heatmap/occupancy?' + Date.now();
+            document.getElementById('energyHeatmap').src = '/api/heatmap/energy?' + Date.now();
+        }
+        
+        // Main update loop
+        function startUpdates() {
+            // Initial load
+            loadBuildingData();
+            selectFloor(0);
+            
+            updateStatus();
+            updateCharts();
+            updateStats();
+            updateEvents();
+            refreshHeatmaps();
+            
+            // Update every second
+            setInterval(() => {
+                updateStatus();
+                updateCharts();
+                updateStats();
+                updateEvents();
+                
+                // Re-render floor every 2 seconds
+                if (buildingData) {
+                    renderFloor(currentFloor);
+                    updateFloorEnergy();
+                }
+            }, 1000);
+            
+            // Refresh heatmaps every 10 seconds
+            setInterval(refreshHeatmaps, 10000);
+        }
+        
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            initCharts();
+            startUpdates();
+        });
+    </script>
+</body>
+</html>
